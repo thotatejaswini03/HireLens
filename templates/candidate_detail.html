@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+
+{% block title %}Candidate Profile - {{ candidate.name }} - HireLens{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Breadcrumb & Back navigation -->
+    <div class="mb-4">
+        <a href="{{ url_for('candidate.list_candidates') }}" class="btn btn-outline-secondary btn-sm rounded-3 px-3">
+            <i class="bi bi-arrow-left me-1"></i> Back to Directory
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <!-- Left Column: Candidate Base Profile Info -->
+        <div class="col-12 col-lg-4">
+            <div class="card-glass h-100">
+                <div class="text-center pb-4 border-bottom border-secondary border-opacity-30">
+                    <div class="avatar-large mx-auto mb-3">
+                        <i class="bi bi-person-fill display-3 text-gradient"></i>
+                    </div>
+                    <h3 class="fw-bold text-white mb-1">{{ candidate.name }}</h3>
+                    <span class="badge status-badge 
+                        {% if candidate.status == 'Applied' %}status-applied
+                        {% elif candidate.status == 'Shortlisted' %}status-shortlisted
+                        {% elif candidate.status == 'Interviewed' %}status-interviewed
+                        {% elif candidate.status == 'Selected' %}status-selected
+                        {% elif candidate.status == 'Rejected' %}status-rejected
+                        {% endif %} px-3 py-1.5 fs-7 mt-2">
+                        {{ candidate.status }}
+                    </span>
+                    
+                    {% if active_job and rank %}
+                        <div class="mt-3">
+                            <span class="rank-badge 
+                                {% if rank == 1 %}rank-gold
+                                {% elif rank == 2 %}rank-silver
+                                {% elif rank == 3 %}rank-bronze
+                                {% else %}rank-standard
+                                {% endif %} fs-7">
+                                <i class="bi bi-trophy me-1.5"></i> Rank #{{ rank }} of {{ total_evaluated }}
+                            </span>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="py-4 border-bottom border-secondary border-opacity-30">
+                    <h5 class="fw-bold text-gradient mb-3">Contact Information</h5>
+                    <ul class="list-unstyled text-white-50 small d-flex flex-column gap-3 mb-0">
+                        <li class="d-flex align-items-center">
+                            <i class="bi bi-envelope text-info me-3 fs-5"></i>
+                            <span class="text-white">{{ candidate.email }}</span>
+                        </li>
+                        <li class="d-flex align-items-center">
+                            <i class="bi bi-telephone text-info me-3 fs-5"></i>
+                            <span class="text-white">{{ candidate.phone or 'Not Provided' }}</span>
+                        </li>
+                        <li class="d-flex align-items-center">
+                            <i class="bi bi-calendar-event text-info me-3 fs-5"></i>
+                            <span class="text-white">Added: {{ candidate.created_at.strftime('%b %d, %Y') }}</span>
+                        </li>
+                    </ul>
+                    
+                    {% if candidate.resume_path %}
+                        <a href="{{ url_for('candidate.download_resume', candidate_id=candidate.id) }}" class="btn btn-outline-info w-100 rounded-3 mt-4 py-2.5 small d-flex align-items-center justify-content-center gap-2 fw-bold">
+                            <i class="bi bi-file-earmark-pdf-fill fs-5"></i> Download PDF Resume
+                        </a>
+                    {% endif %}
+                </div>
+
+                <div class="py-4">
+                    <h5 class="fw-bold text-gradient mb-3">Candidate Metadata</h5>
+                    
+                    <div class="mb-3">
+                        <label class="text-muted small fw-bold text-uppercase d-block mb-1">Education Background</label>
+                        <p class="text-white mb-0 font-monospace small bg-dark bg-opacity-25 p-2.5 rounded border border-secondary border-opacity-20">
+                            {{ candidate.education or 'N/A' }}
+                        </p>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="text-muted small fw-bold text-uppercase d-block mb-1">Total Experience</label>
+                        <h4 class="fw-bold text-white mb-0">{{ candidate.experience_years }} years</h4>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="text-muted small fw-bold text-uppercase d-block mb-1">Extracted Skills</label>
+                        <div class="d-flex flex-wrap gap-1.5">
+                            {% if candidate.skills %}
+                                {% for skill in candidate.skills %}
+                                    <span class="skill-badge bg-secondary bg-opacity-25 text-white border border-secondary border-opacity-40">{{ skill }}</span>
+                                {% endfor %}
+                            {% else %}
+                                <span class="text-muted small">No skills parsed from resume.</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: ATS Score & Skill Gap Analysis -->
+        <div class="col-12 col-lg-8">
+            {% if active_job %}
+                <!-- Job Header -->
+                <div class="card-glass mb-4 bg-opacity-75 border-info border-opacity-30">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div>
+                            <span class="text-info small fw-bold text-uppercase"><i class="bi bi-cpu-fill me-1"></i> Active Assessment</span>
+                            <h4 class="fw-bold text-white mb-0 mt-1">{{ active_job.job_title }}</h4>
+                        </div>
+                        <a href="{{ url_for('dashboard.view_dashboard') }}" class="btn btn-sm btn-outline-info rounded-3 px-3">
+                            Change Job
+                        </a>
+                    </div>
+                </div>
+
+                <!-- ATS Evaluation Metrics -->
+                <div class="row g-4 mb-4">
+                    <!-- Circular Score Gauge Card -->
+                    <div class="col-md-5">
+                        <div class="card-glass text-center d-flex flex-column align-items-center justify-content-center h-100 py-4">
+                            <h5 class="fw-bold text-white-50 mb-3">ATS Score Compatibility</h5>
+                            <div class="score-circle-large mx-auto mb-3 
+                                {% if match_details.ats_score >= 80 %}border-success
+                                {% elif match_details.ats_score >= 50 %}border-warning
+                                {% else %}border-danger
+                                {% endif %}">
+                                <span class="display-3 fw-bold text-white">{{ match_details.ats_score }}</span>
+                                <span class="fs-5 text-white-50">%</span>
+                            </div>
+                            <span class="small fw-bold 
+                                {% if match_details.ats_score >= 80 %}text-success
+                                {% elif match_details.ats_score >= 50 %}text-warning
+                                {% else %}text-danger
+                                {% endif %}">
+                                {% if match_details.ats_score >= 80 %}Strong Match
+                                {% elif match_details.ats_score >= 50 %}Good Match
+                                {% else %}Low Compatibility
+                                {% endif %}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Match Weight Breakdown Card -->
+                    <div class="col-md-7">
+                        <div class="card-glass h-100">
+                            <h5 class="fw-bold text-white mb-4">Matching Factor Details</h5>
+                            
+                            <!-- Skills (50%) -->
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between text-white small mb-1">
+                                    <span>Skills Match (50% Weight)</span>
+                                    <span class="fw-bold">{{ match_details.skill_match_percentage | round(0) | int }}%</span>
+                                </div>
+                                <div class="progress bg-dark bg-opacity-50" style="height: 8px;">
+                                    <div class="progress-bar bg-info" role="progressbar" style="width: {{ match_details.skill_match_percentage }}%"></div>
+                                </div>
+                            </div>
+
+                            <!-- Experience (30%) -->
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between text-white small mb-1">
+                                    <span>Experience Match (30% Weight)</span>
+                                    <span class="fw-bold">{{ match_details.experience_match_percentage | round(0) | int }}%</span>
+                                </div>
+                                <div class="progress bg-dark bg-opacity-50" style="height: 8px;">
+                                    <div class="progress-bar bg-warning" role="progressbar" style="width: {{ match_details.experience_match_percentage }}%"></div>
+                                </div>
+                            </div>
+
+                            <!-- Education (20%) -->
+                            <div class="mb-0">
+                                <div class="d-flex justify-content-between text-white small mb-1">
+                                    <span>Education Match (20% Weight)</span>
+                                    <span class="fw-bold">{{ match_details.education_match_percentage | round(0) | int }}%</span>
+                                </div>
+                                <div class="progress bg-dark bg-opacity-50" style="height: 8px;">
+                                    <div class="progress-bar bg-danger" role="progressbar" style="width: {{ match_details.education_match_percentage }}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Skills Gap Analysis -->
+                <div class="card-glass mb-4">
+                    <h5 class="fw-bold text-white mb-3"><i class="bi bi-bezier2 text-gradient me-2"></i> Skill Gap Analysis</h5>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="p-3 bg-dark bg-opacity-25 rounded border border-success border-opacity-10 h-100">
+                                <h6 class="fw-bold text-success mb-2.5"><i class="bi bi-patch-check-fill me-2"></i> Matched Skills</h6>
+                                <div class="d-flex flex-wrap gap-2">
+                                    {% if match_details.matched_skills %}
+                                        {% for skill in match_details.matched_skills %}
+                                            <span class="badge-matched-skill">
+                                                <i class="bi bi-check2"></i> {{ skill }}
+                                            </span>
+                                        {% endfor %}
+                                    {% else %}
+                                        <span class="text-white-50 small">No matching skills found.</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="p-3 bg-dark bg-opacity-25 rounded border border-danger border-opacity-10 h-100">
+                                <h6 class="fw-bold text-danger mb-2.5"><i class="bi bi-patch-exclamation-fill me-2"></i> Missing Skills</h6>
+                                <div class="d-flex flex-wrap gap-2">
+                                    {% if match_details.missing_skills %}
+                                        {% for skill in match_details.missing_skills %}
+                                            <span class="badge-missing-skill">
+                                                <i class="bi bi-x-lg"></i> {{ skill }}
+                                            </span>
+                                        {% endfor %}
+                                    {% else %}
+                                        <span class="badge-matched-skill">
+                                            <i class="bi bi-check2-all"></i> No skills missing
+                                        </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recruiter Recommendations -->
+                <div class="card-glass">
+                    <h5 class="fw-bold text-white mb-3"><i class="bi bi-lightbulb-fill text-warning me-2"></i> Recruiter Action Items</h5>
+                    <ul class="recommendation-list">
+                        {% for rec in match_details.recommendations %}
+                            <li class="recommendation-item">
+                                <i class="bi bi-info-circle-fill"></i>
+                                <span>{{ rec }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+            {% else %}
+                <!-- Warning Banner: No Active Job -->
+                <div class="card-glass text-center py-5 border-warning border-opacity-30">
+                    <i class="bi bi-exclamation-triangle display-3 text-warning mb-3"></i>
+                    <h4 class="fw-bold text-white">No Active Job Selected</h4>
+                    <p class="text-white-50 max-width-500 mx-auto">
+                        To generate ATS scores, skill gap analysis, and recruiter recommendations, you must evaluate this candidate against a specific job opening.
+                    </p>
+                    
+                    <div class="mt-4 max-width-400 mx-auto">
+                        <label class="form-label text-white mb-2 small fw-bold text-uppercase">Select Job to Evaluate</label>
+                        <select class="form-select bg-dark border-secondary text-white rounded-3" onchange="location.href = '/set-active-job/' + this.value">
+                            <option value="0" selected>-- Choose Job Description --</option>
+                            {% for job in all_jobs %}
+                                <option value="{{ job.id }}">{{ job.job_title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

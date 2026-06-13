@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Job Description - HireLens{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center fade-in">
+    <div class="col-12 col-lg-8">
+        <div class="card-glass">
+            <h2 class="fw-bold mb-2">
+                <i class="bi bi-briefcase text-gradient me-2"></i>
+                Define New Job Opening
+            </h2>
+            <p class="text-muted mb-4">
+                Define the requirements, descriptions, and critical skill tags for the job. Once saved, you can immediately rank all uploaded candidates against this job on the dashboard.
+            </p>
+
+            <form action="{{ url_for('job.upload_job') }}" method="POST">
+                <!-- Job Title -->
+                <div class="mb-3">
+                    <label for="job_title" class="form-label fw-bold text-white">Job Title <span class="text-danger">*</span></label>
+                    <input type="text" name="job_title" id="job_title" class="form-control" placeholder="e.g. Senior Python Developer" required>
+                </div>
+
+                <!-- Job Description -->
+                <div class="mb-3">
+                    <label for="job_description" class="form-label fw-bold text-white">Job Description</label>
+                    <textarea name="job_description" id="job_description" rows="6" class="form-control" placeholder="Provide details about role responsibilities, requirements, and benefits..."></textarea>
+                </div>
+
+                <!-- Required Skills -->
+                <div class="mb-4">
+                    <label for="required_skills" class="form-label fw-bold text-white">Required Skills (Comma-separated)</label>
+                    <input type="text" name="required_skills" id="required_skills" class="form-control" placeholder="e.g. Python, SQL, Flask, PostgreSQL, AWS, Git">
+                    <div class="form-text text-muted">Separate multiple skills with commas. Candidates will be evaluated against this set of tags.</div>
+                </div>
+
+                <!-- Buttons -->
+                <div class="d-flex justify-content-end gap-3 mt-4">
+                    <a href="{{ url_for('dashboard.view_dashboard') }}" class="btn btn-outline-secondary rounded-3 px-4">Cancel</a>
+                    <button type="submit" class="btn btn-premium px-5" id="btn-submit-job">Save Job Description</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

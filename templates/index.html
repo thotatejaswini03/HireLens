@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}HireLens - Intelligent Recruitment Screening & Parsing{% endblock %}
+
+{% block content %}
+<div class="row align-items-center py-5 fade-in">
+    <div class="col-lg-6 mb-5 mb-lg-0">
+        <h1 class="display-3 fw-bold mb-3">
+            Recruiting, <span class="text-gradient">Intelligently</span> Simplified.
+        </h1>
+        <p class="lead text-muted mb-4 fs-4">
+            Upload resumes, define job descriptions, and instantly match matching candidate scores. HireLens parses candidate skills and experience to highlight top talent in seconds.
+        </p>
+        <div class="d-flex gap-3 flex-wrap">
+            <a href="{{ url_for('candidate.upload_resume') }}" class="btn btn-premium d-flex align-items-center gap-2" id="hero-upload-resume">
+                <i class="bi bi-file-earmark-arrow-up"></i> Upload Resume
+            </a>
+            <a href="{{ url_for('dashboard.view_dashboard') }}" class="btn btn-outline-premium d-flex align-items-center gap-2" id="hero-dashboard">
+                <i class="bi bi-speedometer2"></i> Recruit Dashboard
+            </a>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card-glass position-relative overflow-hidden p-5 shadow-lg border-opacity-50">
+            <div class="position-absolute top-0 end-0 p-3 bg-gradient-primary rounded-bottom-start opacity-75">
+                <span class="fw-bold text-white small">NEW RELEASES (V1)</span>
+            </div>
+            
+            <h3 class="fw-bold mb-4 d-flex align-items-center">
+                <i class="bi bi-cpu-fill text-gradient me-2"></i>
+                Assistant Capabilities
+            </h3>
+            
+            <div class="d-flex gap-3 mb-4">
+                <div class="fs-2 text-gradient"><i class="bi bi-file-earmark-pdf"></i></div>
+                <div>
+                    <h5 class="fw-bold">Resume Parsing Service</h5>
+                    <p class="text-muted mb-0">Automatic extraction of candidate name, contact, education, and skills upon upload.</p>
+                </div>
+            </div>
+
+            <div class="d-flex gap-3 mb-4">
+                <div class="fs-2 text-gradient"><i class="bi bi-award"></i></div>
+                <div>
+                    <h5 class="fw-bold">ATS Scorer</h5>
+                    <p class="text-muted mb-0">Analyzes and computes compatibility score against standard benchmarks.</p>
+                </div>
+            </div>
+
+            <div class="d-flex gap-3">
+                <div class="fs-2 text-gradient"><i class="bi bi-diagram-3"></i></div>
+                <div>
+                    <h5 class="fw-bold">Job Description Matcher</h5>
+                    <p class="text-muted mb-0">Ranks entire candidate pipeline against job skill requirements instantly.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 py-5 fade-in">
+    <div class="col-md-4">
+        <div class="card-glass h-100 text-center py-5">
+            <div class="fs-1 text-gradient mb-3"><i class="bi bi-person-badge"></i></div>
+            <h4 class="fw-bold mb-2">Step 1: Upload Candidate</h4>
+            <p class="text-muted px-3 mb-4">Submit candidates' resumes and fill in parsed metadata like experience and skills.</p>
+            <a href="{{ url_for('candidate.upload_resume') }}" class="btn btn-sm btn-outline-premium mt-auto">Add Candidate</a>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card-glass h-100 text-center py-5">
+            <div class="fs-1 text-gradient mb-3"><i class="bi bi-briefcase"></i></div>
+            <h4 class="fw-bold mb-2">Step 2: Define Job</h4>
+            <p class="text-muted px-3 mb-4">Enter job description, titles, and list the desired skills required for the role.</p>
+            <a href="{{ url_for('job.upload_job') }}" class="btn btn-sm btn-outline-premium mt-auto">Define Job</a>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card-glass h-100 text-center py-5">
+            <div class="fs-1 text-gradient mb-3"><i class="bi bi-bar-chart-line"></i></div>
+            <h4 class="fw-bold mb-2">Step 3: Check Match Score</h4>
+            <p class="text-muted px-3 mb-4">Go to the Recruiter Dashboard, select the job, and see who ranks best.</p>
+            <a href="{{ url_for('dashboard.view_dashboard') }}" class="btn btn-sm btn-outline-premium mt-auto">Open Dashboard</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

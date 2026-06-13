@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block title %}Candidates Directory - HireSmart AI{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h2 class="fw-bold mb-1">Candidates Directory</h2>
+            <p class="text-muted mb-0">Browse and manage all candidate profiles, searches, and status stages.</p>
+        </div>
+        <a href="{{ url_for('candidate.upload_resume') }}" class="btn btn-premium d-flex align-items-center gap-2" id="dir-upload-resume">
+            <i class="bi bi-file-earmark-arrow-up"></i> Add New Candidate
+        </a>
+    </div>
+
+    <!-- Active Job Notification -->
+    {% if active_job %}
+        <div class="card-glass mb-4 bg-opacity-25 border-info border-opacity-20 py-2.5 px-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <span class="small text-white-50">
+                <i class="bi bi-filter-circle-fill text-info me-2"></i>Evaluating against active role: 
+                <strong>{{ active_job.job_title }}</strong>. Sorting candidates by ATS compatibility.
+            </span>
+            <a href="{{ url_for('dashboard.refresh_scores') }}" class="btn btn-sm btn-outline-info rounded-3 py-1 px-3 fs-8">
+                <i class="bi bi-arrow-clockwise me-1"></i>Refresh Scores
+            </a>
+        </div>
+    {% else %}
+        <div class="alert alert-warning border-0 rounded-3 shadow-sm py-2.5 px-3 mb-4 d-flex align-items-center gap-2 small">
+            <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>
+            <span class="text-white-50">No active job selected. Select a job in the navbar to calculate and display ATS scores.</span>
+        </div>
+    {% endif %}
+
+    <!-- Case-Insensitive Search Form -->
+    <div class="card-glass mb-4 p-3">
+        <form method="GET" action="{{ url_for('candidate.list_candidates') }}">
+            <div class="row g-2 align-items-center">
+                <div class="col-md-9 col-sm-8">
+                    <div class="input-group">
+                        <span class="input-group-text bg-dark border-secondary text-muted"><i class="bi bi-search"></i></span>
+                        <input type="text" name="search" class="form-control border-start-0" placeholder="Search candidates by name..." value="{{ search_query or '' }}">
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-4 d-flex gap-2">
+                    <button class="btn btn-premium flex-grow-1" type="submit">Search</button>
+                    {% if search_query %}
+                        <a href="{{ url_for('candidate.list_candidates') }}" class="btn btn-outline-secondary" title="Clear filter">
+                            <i class="bi bi-x-lg"></i>
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Candidate List Table -->
+    {% if candidates %}
+        <div class="table-responsive">
+            <table class="table table-premium align-middle">
+                <thead>
+                    <tr>
+                        <th style="width: 25%">Candidate Info</th>
+                        <th style="width: 15%">Education</th>
+                        <th style="width: 10%">Experience</th>
+                        <th style="width: 25%">Skills</th>
+                        <th style="width: 10%">ATS Score</th>
+                        <th style="width: 15%">Status Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for candidate in candidates %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold fs-5">
+                                    <a href="{{ url_for('candidate.candidate_detail', candidate_id=candidate.id) }}" class="text-white text-decoration-none hover-info">
+                                        {{ candidate.name }}
+                                    </a>
+                                    {% if active_job and candidate.id in candidate_ranks %}
+                                        {% set rank_val = candidate_ranks[candidate.id] %}
+                                        <span class="rank-badge 
+                                            {% if rank_val == 1 %}rank-gold
+                                            {% elif rank_val == 2 %}rank-silver
+                                            {% elif rank_val == 3 %}rank-bronze
+                                            {% else %}rank-standard
+                                            {% endif %} ms-2 fs-8 align-middle">
+                                            #{{ rank_val }}
+                                        </span>
+                                    {% endif %}
+                                </div>
+                                <div class="text-muted small d-flex flex-column gap-1 mt-1">
+                                    <span><i class="bi bi-envelope me-1"></i> {{ candidate.email }}</span>
+                                    {% if candidate.phone %}
+                                        <span><i class="bi bi-telephone me-1"></i> {{ candidate.phone }}</span>
+                                    {% endif %}
+                                </div>
+                                {% if candidate.resume_path %}
+                                    <div class="mt-2">
+                                        <span class="badge bg-secondary bg-opacity-25 text-white-50 border border-secondary border-opacity-30 small">
+                                            <i class="bi bi-file-earmark-pdf me-1"></i> Resume Attached
+                                        </span>
+                                    </div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="text-white-50 small d-block text-truncate" style="max-width: 180px;" title="{{ candidate.education or 'N/A' }}">
+                                    {{ candidate.education or 'N/A' }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="fw-bold text-white">{{ candidate.experience_years }} yrs</span>
+                            </td>
+                            <td>
+                                <div class="d-flex flex-wrap" style="max-height: 80px; overflow-y: auto;">
+                                    {% if candidate.skills %}
+                                        {% for skill in candidate.skills %}
+                                            <span class="skill-badge">{{ skill }}</span>
+                                        {% endfor %}
+                                    {% else %}
+                                        <span class="text-muted small">No skills specified</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td>
+                                {% if active_job and candidate.id in candidate_scores %}
+                                    {% set score = candidate_scores[candidate.id] %}
+                                    <span class="badge 
+                                        {% if score >= 80 %}score-badge-high
+                                        {% elif score >= 50 %}score-badge-mid
+                                        {% else %}score-badge-low
+                                        {% endif %} px-3 py-1.5 fs-6 fw-bold">
+                                        {{ score }}%
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-secondary bg-opacity-10 text-muted border border-secondary border-opacity-30 px-3 py-1.5 fs-6">
+                                        N/A
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <form action="{{ url_for('candidate.update_status', candidate_id=candidate.id) }}" method="POST" class="d-flex gap-1 align-items-center">
+                                    <select name="status" class="form-select form-select-sm py-1" onchange="this.form.submit()">
+                                        <option value="Applied" {% if candidate.status == 'Applied' %}selected{% endif %}>Applied</option>
+                                        <option value="Shortlisted" {% if candidate.status == 'Shortlisted' %}selected{% endif %}>Shortlisted</option>
+                                        <option value="Interviewed" {% if candidate.status == 'Interviewed' %}selected{% endif %}>Interviewed</option>
+                                        <option value="Selected" {% if candidate.status == 'Selected' %}selected{% endif %}>Selected</option>
+                                        <option value="Rejected" {% if candidate.status == 'Rejected' %}selected{% endif %}>Rejected</option>
+                                    </select>
+                                </form>
+                                <div class="mt-2 text-center">
+                                    {% if candidate.status == 'Applied' %}
+                                        <span class="status-badge status-applied w-100 justify-content-center">Applied</span>
+                                    {% elif candidate.status == 'Shortlisted' %}
+                                        <span class="status-badge status-shortlisted w-100 justify-content-center">Shortlisted</span>
+                                    {% elif candidate.status == 'Interviewed' %}
+                                        <span class="status-badge status-interviewed w-100 justify-content-center">Interviewed</span>
+                                    {% elif candidate.status == 'Selected' %}
+                                        <span class="status-badge status-selected w-100 justify-content-center">Selected</span>
+                                    {% elif candidate.status == 'Rejected' %}
+                                        <span class="status-badge status-rejected w-100 justify-content-center">Rejected</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="card-glass text-center py-5">
+            <i class="bi bi-people display-1 text-gradient mb-3"></i>
+            {% if search_query %}
+                <h4 class="fw-bold">No search results for "{{ search_query }}"</h4>
+                <p class="text-muted max-width-500 mx-auto">Try refining your keyword or click clear filter to view all candidates.</p>
+                <a href="{{ url_for('candidate.list_candidates') }}" class="btn btn-outline-premium mt-3">Clear Filter</a>
+            {% else %}
+                <h4 class="fw-bold">No candidates found</h4>
+                <p class="text-muted max-width-500 mx-auto">Upload candidate resumes and profiles to populate this directory.</p>
+                <a href="{{ url_for('candidate.upload_resume') }}" class="btn btn-premium mt-3">Upload Candidate</a>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

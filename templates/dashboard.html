@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+
+{% block title %}Recruiter Command Center - HireLens{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-5 flex-wrap gap-3">
+        <div>
+            <h2 class="fw-bold mb-1">Recruiter Command Center</h2>
+            <p class="text-muted mb-0">Overview of active metrics, candidates pipeline, and status summaries.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('job.upload_job') }}" class="btn btn-outline-premium d-flex align-items-center gap-2" id="dash-new-job">
+                <i class="bi bi-briefcase"></i> Create Job
+            </a>
+            <a href="{{ url_for('candidate.upload_resume') }}" class="btn btn-premium d-flex align-items-center gap-2" id="dash-upload-resume">
+                <i class="bi bi-file-earmark-arrow-up"></i> Add Candidate
+            </a>
+        </div>
+    </div>
+
+    <!-- Active Job Evaluation & ATS Scoring Center -->
+    {% if active_job %}
+        <!-- Active Job Stats card -->
+        <div class="card-glass mb-4 bg-opacity-75 border-info border-opacity-30 p-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div>
+                    <span class="badge badge-info-custom mb-2">Active Assessment Role</span>
+                    <h3 class="fw-bold text-white mb-1">{{ active_job.job_title }}</h3>
+                    <p class="text-muted small mb-0">Evaluating candidate resumes against required skills: 
+                        {% for skill in active_job.required_skills %}
+                            <span class="badge bg-secondary bg-opacity-25 text-white-50 border border-secondary border-opacity-20">{{ skill }}</span>
+                        {% endfor %}
+                    </p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('dashboard.refresh_scores') }}" class="btn btn-outline-info rounded-3 px-4 py-2">
+                        <i class="bi bi-arrow-clockwise me-2"></i>Refresh Scores
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- ATS Core KPI Counters -->
+        <div class="row g-4 mb-4">
+            <!-- Total Evaluated -->
+            <div class="col-md-4">
+                <div class="card-glass d-flex align-items-center justify-content-between py-4">
+                    <div>
+                        <span class="text-muted small fw-bold text-uppercase d-block mb-1">Candidates Evaluated</span>
+                        <h2 class="display-6 fw-bold text-white mb-0">{{ total_evaluated }}</h2>
+                    </div>
+                    <div class="fs-1 text-gradient"><i class="bi bi-people-fill"></i></div>
+                </div>
+            </div>
+            <!-- Average ATS Score -->
+            <div class="col-md-4">
+                <div class="card-glass d-flex align-items-center justify-content-between py-4">
+                    <div>
+                        <span class="text-info small fw-bold text-uppercase d-block mb-1">Average ATS Score</span>
+                        <h2 class="display-6 fw-bold text-white mb-0">{{ average_ats }}%</h2>
+                    </div>
+                    <div class="fs-1 text-info"><i class="bi bi-pie-chart-fill"></i></div>
+                </div>
+            </div>
+            <!-- Highest ATS Candidate -->
+            <div class="col-md-4">
+                <div class="card-glass d-flex align-items-center justify-content-between py-4">
+                    <div>
+                        <span class="text-white small fw-bold text-uppercase d-block mb-1"><i class="bi bi-award-fill text-success me-1"></i>Highest ATS Score</span>
+                        {% if highest_candidate %}
+                            <h5 class="fw-bold mb-1 text-truncate" style="max-width: 170px;">
+                                <a href="{{ url_for('candidate.candidate_detail', candidate_id=highest_candidate.id) }}" class="hover-info fs-5">
+                                    {{ highest_candidate.name }}
+                                </a>
+                            </h5>
+                            <div class="mt-2">
+                                <span class="badge score-badge-high">{{ highest_candidate_score }}% Match</span>
+                            </div>
+                        {% else %}
+                            <h2 class="display-6 fw-bold text-white mb-0">N/A</h2>
+                        {% endif %}
+                    </div>
+                    <div class="fs-1 text-success"><i class="bi bi-trophy-fill"></i></div>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <!-- Warning Alert for Job Selector -->
+        <div class="alert alert-warning border-0 rounded-3 shadow-sm p-4 mb-4 d-flex align-items-center gap-3">
+            <i class="bi bi-exclamation-triangle-fill fs-2 text-warning"></i>
+            <div>
+                <h5 class="fw-bold mb-1">Evaluating Without Job Profile Context</h5>
+                <p class="mb-0 small text-white-50">Please select an **Active Job** from the navigation bar above or the dropdown below to automatically calculate ATS scores and match candidate records.</p>
+            </div>
+        </div>
+
+        <!-- Normal KPI Counters (Without active job) -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-6">
+                <div class="card-glass d-flex align-items-center justify-content-between py-4">
+                    <div>
+                        <span class="text-muted small fw-bold text-uppercase d-block mb-1">Total Candidates</span>
+                        <h2 class="display-5 fw-bold text-white mb-0">{{ total_candidates }}</h2>
+                    </div>
+                    <div class="fs-1 text-gradient"><i class="bi bi-people-fill"></i></div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card-glass d-flex align-items-center justify-content-between py-4">
+                    <div>
+                        <span class="text-muted small fw-bold text-uppercase d-block mb-1">Active Job Descriptions</span>
+                        <h2 class="display-5 fw-bold text-white mb-0">{{ total_jobs }}</h2>
+                    </div>
+                    <div class="fs-1 text-gradient"><i class="bi bi-briefcase-fill"></i></div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Pipeline Grid -->
+    <h4 class="fw-bold text-white mb-3 mt-4">Application Pipeline Status</h4>
+    <div class="row g-3 mb-5">
+        <div class="col-lg col-md-4 col-sm-6">
+            <div class="card-glass text-center p-3 border-secondary border-opacity-30">
+                <span class="status-badge status-applied mb-2 justify-content-center w-100">Applied</span>
+                <h3 class="fw-bold text-white mb-0">{{ status_counts['Applied'] }}</h3>
+            </div>
+        </div>
+        <div class="col-lg col-md-4 col-sm-6">
+            <div class="card-glass text-center p-3 border-secondary border-opacity-30">
+                <span class="status-badge status-shortlisted mb-2 justify-content-center w-100">Shortlisted</span>
+                <h3 class="fw-bold text-white mb-0">{{ status_counts['Shortlisted'] }}</h3>
+            </div>
+        </div>
+        <div class="col-lg col-md-4 col-sm-6">
+            <div class="card-glass text-center p-3 border-secondary border-opacity-30">
+                <span class="status-badge status-interviewed mb-2 justify-content-center w-100">Interviewed</span>
+                <h3 class="fw-bold text-white mb-0">{{ status_counts['Interviewed'] }}</h3>
+            </div>
+        </div>
+        <div class="col-lg col-md-6 col-sm-6">
+            <div class="card-glass text-center p-3 border-secondary border-opacity-30">
+                <span class="status-badge status-selected mb-2 justify-content-center w-100">Selected</span>
+                <h3 class="fw-bold text-white mb-0">{{ status_counts['Selected'] }}</h3>
+            </div>
+        </div>
+        <div class="col-lg col-md-6 col-sm-12">
+            <div class="card-glass text-center p-3 border-secondary border-opacity-30">
+                <span class="status-badge status-rejected mb-2 justify-content-center w-100">Rejected</span>
+                <h3 class="fw-bold text-white mb-0">{{ status_counts['Rejected'] }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Job - Top Evaluated Candidates -->
+    {% if active_job %}
+        <div class="card-glass mb-5">
+            <h4 class="fw-bold text-gradient mb-3"><i class="bi bi-bar-chart-line-fill me-2"></i> Top Ranked Candidates (ATS Score)</h4>
+            {% if top_ranked %}
+                <div class="table-responsive">
+                    <table class="table table-premium align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th style="width: 15%">Rank</th>
+                                <th style="width: 45%">Candidate Name</th>
+                                <th style="width: 25%">ATS Compatibility</th>
+                                <th style="width: 15%">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in top_ranked %}
+                                <tr>
+                                    <td>
+                                        <span class="rank-badge 
+                                            {% if record.rank == 1 %}rank-gold
+                                            {% elif record.rank == 2 %}rank-silver
+                                            {% elif record.rank == 3 %}rank-bronze
+                                            {% else %}rank-standard
+                                            {% endif %}">
+                                            #{{ record.rank }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="fw-bold fs-5">
+                                            <a href="{{ url_for('candidate.candidate_detail', candidate_id=record.candidate.id) }}" class="hover-info">
+                                                {{ record.candidate.name }}
+                                            </a>
+                                        </div>
+                                        <div class="text-muted small">{{ record.candidate.email }}</div>
+                                    </td>
+                                    <td>
+                                        <span class="badge 
+                                            {% if record.score >= 80 %}score-badge-high
+                                            {% elif record.score >= 50 %}score-badge-mid
+                                            {% else %}score-badge-low
+                                            {% endif %} px-3 py-1.5 fs-6 fw-bold">
+                                            {{ record.score }}% Match
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('candidate.candidate_detail', candidate_id=record.candidate.id) }}" class="btn btn-sm btn-outline-info rounded-3 px-3">
+                                            View Gap Analysis
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-4">
+                    <p class="text-muted mb-0">No evaluated candidate records found for this job description.</p>
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <!-- Recent Candidates Section (Without Job Context) -->
+    {% if not active_job %}
+        <div class="card-glass mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="fw-bold text-gradient mb-0"><i class="bi bi-clock-history me-2"></i> Recent Additions</h4>
+                <a href="{{ url_for('candidate.list_candidates') }}" class="btn btn-sm btn-outline-premium">View All Candidates</a>
+            </div>
+            {% if recent_candidates %}
+                <div class="table-responsive">
+                    <table class="table table-premium align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th style="width: 30%">Candidate</th>
+                                <th style="width: 15%">Experience</th>
+                                <th style="width: 35%">Skills</th>
+                                <th style="width: 20%">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for candidate in recent_candidates %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold text-white fs-5">
+                                            <a href="{{ url_for('candidate.candidate_detail', candidate_id=candidate.id) }}" class="text-white text-decoration-none hover-info">
+                                                {{ candidate.name }}
+                                            </a>
+                                        </div>
+                                        <div class="text-muted small">{{ candidate.email }}</div>
+                                    </td>
+                                    <td>
+                                        <span class="text-white">{{ candidate.experience_years }} yrs</span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex flex-wrap">
+                                            {% for skill in candidate.skills[:5] %}
+                                                <span class="skill-badge">{{ skill }}</span>
+                                            {% endfor %}
+                                            {% if candidate.skills | length > 5 %}
+                                                <span class="text-muted small ms-1 align-self-center">+{{ candidate.skills|length - 5 }} more</span>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if candidate.status == 'Applied' %}
+                                            <span class="status-badge status-applied">Applied</span>
+                                        {% elif candidate.status == 'Shortlisted' %}
+                                            <span class="status-badge status-shortlisted">Shortlisted</span>
+                                        {% elif candidate.status == 'Interviewed' %}
+                                            <span class="status-badge status-interviewed">Interviewed</span>
+                                        {% elif candidate.status == 'Selected' %}
+                                            <span class="status-badge status-selected">Selected</span>
+                                        {% elif candidate.status == 'Rejected' %}
+                                            <span class="status-badge status-rejected">Rejected</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-4">
+                    <p class="text-muted mb-0">No candidates have been added to the assistant yet.</p>
+                    <a href="{{ url_for('candidate.upload_resume') }}" class="btn btn-sm btn-premium mt-3">Add Candidate Profile</a>
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

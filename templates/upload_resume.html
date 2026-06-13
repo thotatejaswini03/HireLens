@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Candidate Resume - HireSmart AI{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center fade-in">
+    <div class="col-12 col-lg-8">
+        <div class="card-glass">
+            <h2 class="fw-bold mb-2">
+                <i class="bi bi-file-earmark-person text-gradient me-2"></i>
+                Add Candidate Profile
+            </h2>
+            <p class="text-muted mb-4">
+                Fill out the candidate's professional profile details manually or attach their resume file to extract details automatically. Resumes must be in <strong>PDF format only</strong> and under 10 MB.
+            </p>
+
+            <form action="{{ url_for('candidate.upload_resume') }}" method="POST" enctype="multipart/form-data">
+                <!-- Temp file storage after parsing -->
+                <input type="hidden" name="temp_filename" id="temp_filename">
+
+                <!-- Resume File Upload -->
+                <div class="mb-4">
+                    <label for="resume" class="form-label fw-bold text-white">Attach Resume (PDF Only)</label>
+                    <div class="border border-dashed border-secondary rounded-3 p-4 text-center bg-dark bg-opacity-50" id="dropzone">
+                        <i class="bi bi-filetype-pdf display-4 text-gradient mb-2 d-block"></i>
+                        <span class="text-muted d-block mb-3">Drag & drop your candidate's PDF file here or</span>
+                        <input type="file" name="resume" id="resume" class="form-control d-inline-block w-auto" accept=".pdf">
+                        <div class="form-text mt-2 text-muted">Strictly supports PDF format (.pdf). Max file size: 10 MB.</div>
+                        
+                        <!-- Auto-fill Action -->
+                        <div class="mt-3 d-flex align-items-center justify-content-center gap-2">
+                            <button type="button" class="btn btn-outline-info rounded-3 px-4" id="btn-autofill" disabled>
+                                <i class="bi bi-magic me-2"></i>Auto-Fill from Resume
+                            </button>
+                            <div id="autofill-spinner" class="spinner-border spinner-border-sm text-info d-none" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                        <div id="autofill-status" class="mt-2 small text-muted">Select a PDF file to enable Auto-Fill.</div>
+                    </div>
+                </div>
+
+                <hr class="border-secondary my-4">
+
+                <h4 class="fw-bold text-gradient mb-3">Candidate Professional Profile</h4>
+
+                <!-- Name & Email -->
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label for="name" class="form-label">Full Name <span class="text-danger">*</span></label>
+                        <input type="text" name="name" id="name" class="form-control" placeholder="e.g. Jane Smith" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="email" class="form-label">Email Address <span class="text-danger">*</span></label>
+                        <input type="email" name="email" id="email" class="form-control" placeholder="e.g. jane.smith@example.com" required>
+                    </div>
+                </div>
+
+                <!-- Phone & Experience -->
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label for="phone" class="form-label">Phone Number</label>
+                        <input type="text" name="phone" id="phone" class="form-control" placeholder="e.g. +1 (555) 019-9082">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="experience_years" class="form-label">Years of Experience</label>
+                        <input type="number" step="0.1" min="0" name="experience_years" id="experience_years" class="form-control" placeholder="e.g. 5.0">
+                    </div>
+                </div>
+
+                <!-- Education -->
+                <div class="mb-3">
+                    <label for="education" class="form-label">Education / University Degree</label>
+                    <input type="text" name="education" id="education" class="form-control" placeholder="e.g. Master of Science in Software Engineering, Tech University">
+                </div>
+
+                <!-- Skills -->
+                <div class="mb-3">
+                    <label for="skills" class="form-label">Skills (Comma-separated)</label>
+                    <input type="text" name="skills" id="skills" class="form-control" placeholder="e.g. Python, Flask, SQL, PostgreSQL, AWS, Docker">
+                    <div class="form-text text-muted">Separate multiple skills with commas. These will be converted and stored as a JSON array.</div>
+                </div>
+
+                <!-- Status -->
+                <div class="mb-4 col-md-6">
+                    <label for="status" class="form-label">Application Status</label>
+                    <select name="status" id="status" class="form-select">
+                        <option value="Applied" selected>Applied</option>
+                        <option value="Shortlisted">Shortlisted</option>
+                        <option value="Interviewed">Interviewed</option>
+                        <option value="Selected">Selected</option>
+                        <option value="Rejected">Rejected</option>
+                    </select>
+                </div>
+
+                <!-- Buttons -->
+                <div class="d-flex justify-content-end gap-3 mt-4">
+                    <a href="{{ url_for('candidate.list_candidates') }}" class="btn btn-outline-secondary rounded-3 px-4">Cancel</a>
+                    <button type="submit" class="btn btn-premium px-5" id="btn-submit-candidate">Save Candidate</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const resumeInput = document.getElementById('resume');
+    const btnAutofill = document.getElementById('btn-autofill');
+    const spinner = document.getElementById('autofill-spinner');
+    const statusText = document.getElementById('autofill-status');
+    const tempFilenameInput = document.getElementById('temp_filename');
+    
+    // Form Inputs
+    const nameInput = document.getElementById('name');
+    const emailInput = document.getElementById('email');
+    const phoneInput = document.getElementById('phone');
+    const experienceInput = document.getElementById('experience_years');
+    const educationInput = document.getElementById('education');
+    const skillsInput = document.getElementById('skills');
+
+    // Enable button when file is selected
+    resumeInput.addEventListener('change', function() {
+        if (resumeInput.files.length > 0) {
+            btnAutofill.disabled = false;
+            statusText.textContent = "Click 'Auto-Fill from Resume' to parse details.";
+            statusText.className = "mt-2 small text-info";
+        } else {
+            btnAutofill.disabled = true;
+            statusText.textContent = "Select a PDF file to enable Auto-Fill.";
+            statusText.className = "mt-2 small text-muted";
+        }
+    });
+
+    btnAutofill.addEventListener('click', function() {
+        const file = resumeInput.files[0];
+        if (!file) return;
+
+        // Visual feedback - loading state
+        btnAutofill.disabled = true;
+        spinner.classList.remove('d-none');
+        statusText.textContent = "Parsing PDF resume and extracting fields...";
+        statusText.className = "mt-2 small text-info";
+
+        const formData = new FormData();
+        formData.append('resume', file);
+
+        fetch("{{ url_for('candidate.parse_resume_ajax') }}", {
+            method: "POST",
+            body: formData
+        })
+        .then(response => {
+            if (!response.ok) {
+                return response.json().then(err => { throw new Error(err.message || "Failed to contact parser service.") });
+            }
+            return response.json();
+        })
+        .then(data => {
+            spinner.classList.add('d-none');
+            btnAutofill.disabled = false;
+
+            if (data.status === 'success' || data.status === 'warning') {
+                const details = data.data;
+                
+                // Auto-fill values
+                if (details.name) nameInput.value = details.name;
+                if (details.email) emailInput.value = details.email;
+                if (details.phone) phoneInput.value = details.phone;
+                if (details.experience_years !== undefined) experienceInput.value = details.experience_years;
+                if (details.education) educationInput.value = details.education;
+                if (details.skills && details.skills.length > 0) {
+                    skillsInput.value = details.skills.join(', ');
+                }
+
+                if (data.temp_filename) {
+                    tempFilenameInput.value = data.temp_filename;
+                }
+
+                // Show dynamic alerts
+                showAlert(data.message, data.status === 'success' ? 'success' : 'warning');
+                statusText.textContent = data.status === 'success' 
+                    ? "Resume parsed successfully! Review and edit details below." 
+                    : "Resume parsed, but missing some key info. Please review fields.";
+                statusText.className = data.status === 'success' ? "mt-2 small text-success" : "mt-2 small text-warning";
+            } else {
+                throw new Error(data.message || "Resume parsing yielded an error.");
+            }
+        })
+        .catch(error => {
+            spinner.classList.add('d-none');
+            btnAutofill.disabled = false;
+            showAlert("Notice: " + error.message + " You can still complete details manually.", "warning");
+            statusText.textContent = "Parsing failed. Please input details manually.";
+            statusText.className = "mt-2 small text-danger";
+        });
+    });
+
+    function showAlert(message, category) {
+        // Remove existing alerts
+        const existingAlert = document.getElementById('dynamic-alert');
+        if (existingAlert) {
+            existingAlert.remove();
+        }
+
+        const alertDiv = document.createElement('div');
+        alertDiv.id = 'dynamic-alert';
+        alertDiv.className = `alert alert-${category} alert-dismissible fade show mt-3`;
+        alertDiv.role = 'alert';
+        alertDiv.innerHTML = `
+            <strong>${category === 'success' ? 'Success!' : 'Warning:'}</strong> ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        `;
+
+        const dropzone = document.getElementById('dropzone');
+        dropzone.parentNode.insertBefore(alertDiv, dropzone.nextSibling);
+    }
+});
+</script>
+{% endblock %}
